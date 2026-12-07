@@ -29,6 +29,20 @@ class RTCPeerConnectionMultiaddrConnection extends AbstractMultiaddrConnection {
         this.peerConnection.close()
       }
     }
+
+    // a remote which closes its peer connection sends a DTLS close_notify,
+    // which closes the DTLS transport at once, while the connection state
+    // stays connected until ICE gives up on the path several seconds later
+    const dtlsTransport = init.peerConnection.sctp?.transport
+
+    dtlsTransport?.addEventListener('statechange', () => {
+      this.log.trace('dtls transport state change %s', dtlsTransport.state)
+
+      if (dtlsTransport.state === 'closed') {
+        this.onTransportClosed()
+        this.peerConnection.close()
+      }
+    })
   }
 
   sendData (data: Uint8ArrayList): SendResult {
